@@ -60,6 +60,7 @@ const MISSING_BOTH_TEXT =
 
 /** The full CredentialsError message for this config, or undefined when configured. */
 function missingCredentialsMessage(config: WordstatConfig): string | undefined {
+  if (config.configProblem) return config.configProblem;
   const noToken = !config.token;
   const noFolder = !config.folderId;
   if (!noToken && !noFolder) return undefined;
