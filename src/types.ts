@@ -39,6 +39,13 @@ export interface WordstatConfig {
   maxRetries?: number;
   /** Base backoff in milliseconds, doubled each retry. Defaults to 500. */
   retryBaseMs?: number;
+  /**
+   * Why the configured credentials cannot be used, set only by the degraded
+   * start in index.ts (a ConfigError from loadConfig, e.g. a WORDSTAT_API_KEY
+   * that cannot go into a header). The client rejects every call with this text
+   * instead of "variable required": the variable is set, it is just unusable.
+   */
+  configProblem?: string;
 }
 
 /**

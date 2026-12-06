@@ -60,9 +60,9 @@ function readVersion(): string {
  * Loads the config without dying on a bad value. A server that exits here never
  * completes the MCP handshake, so the user sees a red cross and no reason —
  * instead the problem is carried into the session, where the model can read it
- * and relay it. (Missing credentials are not an error at all — loadConfig
- * leaves the fields undefined; today it has no malformed-value checks either,
- * so the catch guards future ones.)
+ * and relay it: in the instructions and as the answer to every tool call.
+ * (Missing credentials are not an error at all — loadConfig leaves the fields
+ * undefined; a malformed value such as an unsendable WORDSTAT_API_KEY is.)
  */
 function loadConfigOrDegraded(telemetry: Telemetry): {
   config: WordstatConfig;
@@ -80,6 +80,7 @@ function loadConfigOrDegraded(telemetry: Telemetry): {
       config: {
         apiBase: process.env.WORDSTAT_API_BASE || DEFAULT_API_BASE,
         lang: process.env.WORDSTAT_LANG || "ru",
+        configProblem: err.message,
       },
       problem: err,
     };
@@ -109,7 +110,11 @@ async function main(): Promise<void> {
     {
       instructions: connected
         ? INSTRUCTIONS
-        : UNCONFIGURED_PREFIX + (problem ? `Проблема конфигурации: ${problem.message} ` : "") + INSTRUCTIONS,
+        : problem
+          ? `ВНИМАНИЕ: Яндекс Вордстат не настроен. ${problem.message} Пока это не исправлено, ` +
+            "любой вызов инструмента вернёт эту ошибку. " +
+            INSTRUCTIONS
+          : UNCONFIGURED_PREFIX + INSTRUCTIONS,
     },
   );
 

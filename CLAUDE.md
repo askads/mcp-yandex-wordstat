@@ -23,7 +23,12 @@ npm run smoke      # live READ-ONLY call (needs WORDSTAT_API_KEY + WORDSTAT_FOLD
 - `src/config.ts` — env → config. Missing `WORDSTAT_API_KEY` / `WORDSTAT_FOLDER_ID` is NOT an
   error: the fields stay `undefined`, the server starts degraded and the client raises
   `CredentialsError` at call time. `ConfigError` (with a `reason` code) is reserved for
-  malformed values, caught by `loadConfigOrDegraded` in `index.ts` (no such checks exist today).
+  malformed values, caught by `loadConfigOrDegraded` in `index.ts`. Today that is a
+  `WORDSTAT_API_KEY` fetch cannot put into `Authorization: Api-Key <key>` (`invalid_api_key`: a
+  character above U+00FF, or a control character other than tab, DEL included, anywhere but in
+  the key's trailing spaces/tabs/CR/LF, which fetch trims; the message names the position, never
+  the character); the degraded config carries the message as
+  `configProblem`, and the client answers every call with it.
   Optional `WORDSTAT_LANG`, `WORDSTAT_API_BASE`, `WORDSTAT_TIMEOUT_MS`, `WORDSTAT_MAX_RETRIES`.
 - `src/client.ts` — maps each logical call (`topRequests`/`dynamics`/`regions`/`regionsTree`)
   to a `v2/wordstat/*` path: `Api-Key` auth, all `POST`, `folderId` injected into every body,
@@ -39,12 +44,13 @@ npm run smoke      # live READ-ONLY call (needs WORDSTAT_API_KEY + WORDSTAT_FOLD
   `READ_ONLY` annotation and shared zod schema factories (`deviceEnum`, `rfc3339Date`).
 - `src/index.ts` — wires every `register*` into the McpServer. `loadConfigOrDegraded` starts
   the server even on a config problem; without credentials the initialize `instructions` open
-  with the unconfigured prefix (set `WORDSTAT_API_KEY` / `WORDSTAT_FOLDER_ID` and restart).
+  with the unconfigured prefix (set `WORDSTAT_API_KEY` / `WORDSTAT_FOLDER_ID` and restart), with
+  a malformed value — with the `ConfigError` message.
 - `src/telemetry.ts` — anonymous usage pings (ids/names/versions only, never data or
   arguments; fire-and-forget, must never block or throw; opt-out `ASKADS_TELEMETRY=0`).
   `server_start` means "a usable install started"; an install without credentials sends
   `unconfigured_start` instead. The `reason` is a closed vocabulary (`missing_token`,
-  `missing_folder_id`) — never a variable's name or value. `startup_failed` remains for a
+  `missing_folder_id`, `invalid_api_key`) — never a variable's name or value. `startup_failed` remains for a
   config unusable at load time (malformed values), also fire-and-forget.
 
 ## Conventions (do not break)
