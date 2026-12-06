@@ -25,8 +25,9 @@ npm run smoke      # live READ-ONLY call (needs WORDSTAT_API_KEY + WORDSTAT_FOLD
   `CredentialsError` at call time. `ConfigError` (with a `reason` code) is reserved for
   malformed values, caught by `loadConfigOrDegraded` in `index.ts`. Today that is a
   `WORDSTAT_API_KEY` fetch cannot put into `Authorization: Api-Key <key>` (`invalid_api_key`: a
-  character above U+00FF, or a NUL/CR/LF anywhere but in the key's trailing whitespace, which
-  fetch trims; the message names the position, never the character); the degraded config carries the message as
+  character above U+00FF, or a control character other than tab, DEL included, anywhere but in
+  the key's trailing spaces/tabs/CR/LF, which fetch trims; the message names the position, never
+  the character); the degraded config carries the message as
   `configProblem`, and the client answers every call with it.
   Optional `WORDSTAT_LANG`, `WORDSTAT_API_BASE`, `WORDSTAT_TIMEOUT_MS`, `WORDSTAT_MAX_RETRIES`.
 - `src/client.ts` — maps each logical call (`topRequests`/`dynamics`/`regions`/`regionsTree`)

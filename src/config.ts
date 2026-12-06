@@ -22,20 +22,21 @@ export class ConfigError extends Error {
 /**
  * The 1-based position (in characters) of the first character of `key` that
  * fetch cannot send in `Authorization: Api-Key <key>`, or undefined. fetch
- * (undici) rejects a header value holding a character above U+00FF, or a NUL,
- * CR or LF inside it, with a bare TypeError ("Cannot convert argument to a
- * ByteString…") — which used to surface as an internal error after three
- * retries. fetch trims whitespace only at the ends of the whole value, and the
- * key follows "Api-Key ", so only the key's trailing spaces, tabs and line
- * breaks are dropped: a key pasted with a trailing newline keeps working, a
- * leading line break sits inside the value and is rejected.
+ * (undici) checks a header value twice: Headers throws a bare TypeError on a
+ * character above U+00FF or a NUL, CR or LF ("Cannot convert argument to a
+ * ByteString…"), and the request then refuses any other control character but
+ * tab, DEL included ("fetch failed", UND_ERR_INVALID_ARG). Both used to surface
+ * after three pointless retries. Whitespace is trimmed only at the ends of the
+ * whole value, and the key follows "Api-Key ", so only the key's trailing
+ * spaces, tabs, CRs and LFs are dropped: a key pasted with a trailing newline
+ * keeps working, a leading line break sits inside the value and is refused.
  */
 export function unsendableKeyPosition(key: string): number | undefined {
   let position = 0;
   for (const char of key.replace(/[\t\n\r ]+$/, "")) {
     position++;
     const code = char.codePointAt(0) ?? 0;
-    if (code > 0xff || code === 0x00 || code === 0x0a || code === 0x0d) return position;
+    if (code > 0xff || (code < 0x20 && code !== 0x09) || code === 0x7f) return position;
   }
   return undefined;
 }
@@ -70,7 +71,7 @@ export function loadConfig(): WordstatConfig {
   if (position !== undefined) {
     throw new ConfigError(
       `WORDSTAT_API_KEY: символ на позиции ${position} нельзя передать в HTTP-заголовке Authorization ` +
-        "(символ не из Latin-1, например кириллица, или перенос строки внутри ключа), а в настоящем " +
+        "(символ не из Latin-1, например кириллица, или управляющий символ вроде переноса строки), а в настоящем " +
         "API-ключе Yandex Cloud таких символов нет. Похоже, вместо ключа вставлен текст-заглушка или " +
         "ключ скопирован с лишними символами. Это не сбой сети — повторный вызов не поможет: впишите " +
         "ключ в WORDSTAT_API_KEY в конфигурации MCP-клиента и перезапустите сервер.",

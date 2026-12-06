@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+
 import { ConfigError, loadConfig, unsendableKeyPosition } from "./config.js";
 
 function withEnv(vars: Record<string, string | undefined>, run: () => void): void {
@@ -127,20 +131,33 @@ test("trailing whitespace and leading spaces still load: fetch sends them fine",
   });
 });
 
-test("the key check agrees with fetch on the full Authorization value", () => {
-  // The check stands in for fetch's own header validation; if the two drift
-  // apart, a sendable key gets refused or the TypeError comes back.
+test("the key check agrees with a real fetch of the full Authorization value", async () => {
+  // fetch validates the value twice: Headers (ByteString, CR/LF/NUL) and the
+  // undici request (other control characters, DEL). A loopback server answers
+  // whatever passes both, so the check is compared with the whole path; if the
+  // two drift, a sendable key gets refused or the TypeError / "fetch failed"
+  // comes back.
+  const server = createServer((_req, res) => res.end("ok"));
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address() as AddressInfo;
   const keys = [
-    "AQVNkey", " AQVNkey\r\n", "\t\tAQVN", "AQVN \t\n", "AQVN\tx", "AQVNéx", "\n",
+    "AQVNkey", " AQVNkey\r\n", "\t\tAQVN", "AQVN \t\n", "AQVN\tx", "AQVNéx", "AQVN\x85x", "AQVN\u00a0x", "\n",
     "\nAQVNkey", "\r\nAQVN", "AQVN\nrest", "AQVN\rrest", "AQVN\0x", "ваш_ключ", "AQVN😀",
+    "AQVN\fx", "AQVN\vx", "AQVN\x7fx", "AQVN\x01x", "AQVN\f", "AQVN \v",
   ];
-  for (const key of keys) {
-    let fetchAccepts = true;
-    try {
-      new Headers({ Authorization: `Api-Key ${key}` });
-    } catch {
-      fetchAccepts = false;
+  try {
+    for (const key of keys) {
+      let fetchAccepts = true;
+      try {
+        await (await fetch(`http://127.0.0.1:${port}/`, { headers: { Authorization: `Api-Key ${key}` } })).text();
+      } catch {
+        fetchAccepts = false;
+      }
+      assert.equal(unsendableKeyPosition(key) === undefined, fetchAccepts, JSON.stringify(key));
     }
-    assert.equal(unsendableKeyPosition(key) === undefined, fetchAccepts, JSON.stringify(key));
+  } finally {
+    server.closeAllConnections();
+    server.close();
   }
 });
