@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [2.5.1] — 2026-12-06
+
 ### Исправлено
 
 - Ключ с символом, который нельзя передать в HTTP-заголовке (кириллица, текст-заглушка вместо
@@ -225,7 +227,8 @@
 - Ретраи на 429/5xx с бэкоффом (учёт `Retry-After`), таймаут запроса,
   `WordstatError(status, body)`.
 
-[Unreleased]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.5.1...HEAD
+[2.5.1]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.4.4...v2.5.0
 [2.4.4]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.4.3...v2.4.4
 [2.4.3]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.4.2...v2.4.3
