@@ -143,3 +143,38 @@ test("dist server without credentials still answers initialize, tools/list and a
     await client.close();
   }
 });
+
+test("dist server with a key fetch cannot send answers every call with the fix, not a TypeError", async () => {
+  // Telemetry 2026-11-24…12-05: four installs on 2.5.0 had a Cyrillic character
+  // in WORDSTAT_API_KEY, and every call came back as "internal: TypeError: Cannot
+  // convert argument to a ByteString…" after three retries. No network: the key
+  // is rejected at startup, so the call never reaches fetch.
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [fileURLToPath(new URL("../dist/index.js", import.meta.url))],
+    stderr: "ignore",
+    env: {
+      ...process.env,
+      WORDSTAT_API_KEY: "ваш_ключ",
+      WORDSTAT_FOLDER_ID: "test-folder",
+      ASKADS_TELEMETRY: "0",
+    },
+  });
+  const client = new Client({ name: "dist-smoke", version: "1.0.0" });
+
+  try {
+    await client.connect(transport);
+
+    const instructions = client.getInstructions() ?? "";
+    assert.match(instructions, /WORDSTAT_API_KEY: символ на позиции 1/, "instructions must name the problem");
+
+    const result = await client.callTool({ name: "top_requests", arguments: { phrase: "тест" } });
+    assert.equal(result.isError, true, "the call must fail, not the connection");
+    const text = result.content.map((c) => c.text ?? "").join(" ");
+    assert.match(text, /WORDSTAT_API_KEY: символ на позиции 1 нельзя передать в HTTP-заголовке Authorization/);
+    assert.match(text, /перезапустите сервер/);
+    assert.doesNotMatch(text, /ByteString/);
+  } finally {
+    await client.close();
+  }
+});
