@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { ConfigError, loadConfig } from "./config.js";
+import { ConfigError, loadConfig, unsendableKeyPosition } from "./config.js";
 
 function withEnv(vars: Record<string, string | undefined>, run: () => void): void {
   const saved = new Map(Object.keys(vars).map((k) => [k, process.env[k]]));
@@ -76,14 +76,14 @@ test("a fully configured server loads without throwing", () => {
  * ByteString because the character at index 8…" ("Api-Key " is 8 long) on
  * every call — relayed as a bare internal TypeError after three retries.
  */
-test("a key the Authorization header cannot carry is a ConfigError naming the character", () => {
+test("a key the Authorization header cannot carry is a ConfigError with its position", () => {
   withEnv({ WORDSTAT_API_KEY: "ваш_ключ", WORDSTAT_FOLDER_ID: "folder" }, () => {
     assert.throws(
       () => loadConfig(),
       (err: unknown) => {
         assert.ok(err instanceof ConfigError, "must be a ConfigError");
         assert.equal(err.reason, "invalid_api_key");
-        assert.match(err.message, /WORDSTAT_API_KEY содержит символ «в» \(U\+0432\) на позиции 1/);
+        assert.match(err.message, /WORDSTAT_API_KEY: символ на позиции 1 нельзя передать/);
         assert.match(err.message, /перезапустите сервер/);
         return true;
       },
@@ -91,14 +91,56 @@ test("a key the Authorization header cannot carry is a ConfigError naming the ch
   });
 });
 
-test("a line break inside the key is rejected too, shown by its code point", () => {
-  withEnv({ WORDSTAT_API_KEY: "AQVN\nrest", WORDSTAT_FOLDER_ID: "folder" }, () => {
-    assert.throws(() => loadConfig(), /символ U\+000A на позиции 5/);
+test("the message does not echo the offending character: it is part of the key", () => {
+  // The text goes to stderr and the MCP instructions; neither the character
+  // nor its code point may appear there.
+  withEnv({ WORDSTAT_API_KEY: "AQVNЖkey", WORDSTAT_FOLDER_ID: "folder" }, () => {
+    assert.throws(
+      () => loadConfig(),
+      (err: unknown) => {
+        assert.ok(err instanceof ConfigError);
+        assert.match(err.message, /на позиции 5 /);
+        assert.doesNotMatch(err.message, /Ж|U\+0416|1046/);
+        return true;
+      },
+    );
   });
 });
 
-test("whitespace around the key still loads: fetch trims it before sending", () => {
+test("a line break inside the key is rejected, a leading one too: it follows \"Api-Key \"", () => {
+  // fetch trims only the ends of the whole header value, so "Api-Key \nAQVN"
+  // carries the line break inside and throws just like "Api-Key AQVN\nrest".
+  for (const [key, position] of [
+    ["AQVN\nrest", 5],
+    ["\nAQVNkey", 1],
+    ["\r\nAQVNkey", 1],
+  ] as const) {
+    withEnv({ WORDSTAT_API_KEY: key, WORDSTAT_FOLDER_ID: "folder" }, () => {
+      assert.throws(() => loadConfig(), new RegExp(`на позиции ${position} нельзя передать`), JSON.stringify(key));
+    });
+  }
+});
+
+test("trailing whitespace and leading spaces still load: fetch sends them fine", () => {
   withEnv({ WORDSTAT_API_KEY: " AQVNkey\r\n", WORDSTAT_FOLDER_ID: "folder" }, () => {
     assert.equal(loadConfig().token, " AQVNkey\r\n");
   });
+});
+
+test("the key check agrees with fetch on the full Authorization value", () => {
+  // The check stands in for fetch's own header validation; if the two drift
+  // apart, a sendable key gets refused or the TypeError comes back.
+  const keys = [
+    "AQVNkey", " AQVNkey\r\n", "\t\tAQVN", "AQVN \t\n", "AQVN\tx", "AQVNéx", "\n",
+    "\nAQVNkey", "\r\nAQVN", "AQVN\nrest", "AQVN\rrest", "AQVN\0x", "ваш_ключ", "AQVN😀",
+  ];
+  for (const key of keys) {
+    let fetchAccepts = true;
+    try {
+      new Headers({ Authorization: `Api-Key ${key}` });
+    } catch {
+      fetchAccepts = false;
+    }
+    assert.equal(unsendableKeyPosition(key) === undefined, fetchAccepts, JSON.stringify(key));
+  }
 });

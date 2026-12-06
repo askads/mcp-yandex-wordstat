@@ -166,12 +166,12 @@ test("dist server with a key fetch cannot send answers every call with the fix, 
     await client.connect(transport);
 
     const instructions = client.getInstructions() ?? "";
-    assert.match(instructions, /WORDSTAT_API_KEY содержит символ «в»/, "instructions must name the problem");
+    assert.match(instructions, /WORDSTAT_API_KEY: символ на позиции 1/, "instructions must name the problem");
 
     const result = await client.callTool({ name: "top_requests", arguments: { phrase: "тест" } });
     assert.equal(result.isError, true, "the call must fail, not the connection");
     const text = result.content.map((c) => c.text ?? "").join(" ");
-    assert.match(text, /WORDSTAT_API_KEY содержит символ «в» \(U\+0432\) на позиции 1/);
+    assert.match(text, /WORDSTAT_API_KEY: символ на позиции 1 нельзя передать в HTTP-заголовке Authorization/);
     assert.match(text, /перезапустите сервер/);
     assert.doesNotMatch(text, /ByteString/);
   } finally {
