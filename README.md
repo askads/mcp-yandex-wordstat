@@ -32,7 +32,7 @@ codex mcp add yandex-wordstat \
   -- npx -y mcp-yandex-wordstat@latest
 ```
 
-Проверить подключение: `codex mcp list`. В приложении Codex сервер добавляется в **Settings → Plugins → MCP servers → Add server** с командой `npx -y mcp-yandex-wordstat@latest` и переменными окружения `WORDSTAT_API_KEY`, `WORDSTAT_FOLDER_ID`.
+Проверить подключение: `codex mcp list`. В приложении Codex: **Settings → Plugins → MCP servers → Add server**, имя `yandex-wordstat`, команда `npx`, аргументы `-y mcp-yandex-wordstat@latest`, переменные окружения `WORDSTAT_API_KEY` и `WORDSTAT_FOLDER_ID`.
 
 [Официальная инструкция Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
