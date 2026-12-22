@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [2.6.0] — 2026-12-22
+
 ### Изменено
 
 - `top_requests`: `numPhrases` стал обязательным. Без него Search API отвечает
@@ -235,7 +237,8 @@
 - Ретраи на 429/5xx с бэкоффом (учёт `Retry-After`), таймаут запроса,
   `WordstatError(status, body)`.
 
-[Unreleased]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.5.1...HEAD
+[Unreleased]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.5.1...v2.6.0
 [2.5.1]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.4.4...v2.5.0
 [2.4.4]: https://github.com/askads/mcp-yandex-wordstat/compare/v2.4.3...v2.4.4
