@@ -9,8 +9,8 @@ export interface TopRequestsParams {
   /** Region ids to scope demand to (e.g. 213 = Moscow). */
   regionIds?: Array<string | number>;
   devices?: Device[];
-  /** Max phrases to return (numPhrases 1..2000). */
-  numPhrases?: number;
+  /** Max phrases to return (1..2000). The API has no default: without it every request answers 400. */
+  numPhrases: number;
 }
 
 /** Normalized inputs for the time-dynamics report. */

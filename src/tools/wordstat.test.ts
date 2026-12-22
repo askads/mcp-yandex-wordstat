@@ -45,6 +45,17 @@ test("top_requests forwards normalized params to client.topRequests", async () =
   assert.deepEqual(calls[0].params, { phrase: "кофе", regionIds: [213], devices: ["phone"], numPhrases: 10 });
 });
 
+// Without numPhrases the API answers 400 "num_phrases: Value must be in the range
+// of 1 to 2000" to any phrase (checked live 2026-12-22): it has no default.
+test("top_requests requires numPhrases, regionIds and devices stay optional", () => {
+  const { configs } = harness();
+  const schema = z.object(configs.top_requests.inputSchema);
+  assert.equal(schema.safeParse({ phrase: "кофе", numPhrases: 1 }).success, true);
+  assert.equal(schema.safeParse({ phrase: "кофе", numPhrases: 2000 }).success, true);
+  assert.equal(schema.safeParse({ phrase: "кофе" }).success, false);
+  assert.equal(schema.safeParse({ phrase: "кофе", regionIds: [213], devices: ["phone"] }).success, false);
+});
+
 test("regions forwards regionMode; list_regions calls regionsTree", async () => {
   const { calls, tools } = harness();
   await tools.regions({ phrase: "кофе", regionMode: "cities" });

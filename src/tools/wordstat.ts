@@ -21,7 +21,7 @@ export function registerWordstatTools(server: McpServer, client: WordstatClient)
       title: "Топ и похожие запросы",
       annotations: READ_ONLY,
       description:
-        "Возвращает поисковый спрос по фразе за последние 30 дней: самые популярные запросы, которые СОДЕРЖАТ фразу (results), и семантически ПОХОЖИЕ запросы, которые могут её не содержать (associations), плюс totalCount. Подходит для подбора ключевых фраз и оценки спроса. Значения счётчиков могут приходить строками (int64). Необязательные regionIds и devices сужают выборку; numPhrases задаёт, сколько фраз вернуть (1..2000).",
+        "Возвращает поисковый спрос по фразе за последние 30 дней: самые популярные запросы, которые СОДЕРЖАТ фразу (results), и семантически ПОХОЖИЕ запросы, которые могут её не содержать (associations), плюс totalCount. Подходит для подбора ключевых фраз и оценки спроса. Значения счётчиков могут приходить строками (int64). numPhrases обязателен и задаёт, сколько фраз вернуть (1..2000): значения по умолчанию у API нет. Необязательные regionIds и devices сужают выборку.",
       inputSchema: {
         phrase: z.string().min(1).describe("Поисковая фраза для анализа, например «купить велосипед»."),
         regionIds,
@@ -31,8 +31,7 @@ export function registerWordstatTools(server: McpServer, client: WordstatClient)
           .int()
           .min(1)
           .max(2000)
-          .optional()
-          .describe("Сколько топовых фраз вернуть (1..2000; по умолчанию 20)."),
+          .describe("Сколько топовых фраз вернуть (1..2000), например 20."),
       },
     },
     async ({ phrase, regionIds, devices, numPhrases }) => {
