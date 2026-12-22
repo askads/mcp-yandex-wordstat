@@ -99,7 +99,7 @@ test("non-2xx throws WordstatError carrying the status", async () => {
     maxRetries: 0,
   });
   try {
-    await assert.rejects(() => client.topRequests({ phrase: "x" }), /HTTP 401/);
+    await assert.rejects(() => client.topRequests({ phrase: "x", numPhrases: 20 }), /HTTP 401/);
   } finally {
     globalThis.fetch = orig;
   }
@@ -144,7 +144,7 @@ test("request() retries a 429 rate limit then returns the result", async () => {
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   });
   try {
-    const result = await makeClient().topRequests({ phrase: "x" });
+    const result = await makeClient().topRequests({ phrase: "x", numPhrases: 20 });
     assert.deepEqual(result, { ok: true });
     assert.equal(calls, 2);
   } finally {
@@ -160,7 +160,7 @@ test("request() retries a 5xx then returns the result", async () => {
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   });
   try {
-    const result = await makeClient().topRequests({ phrase: "x" });
+    const result = await makeClient().topRequests({ phrase: "x", numPhrases: 20 });
     assert.deepEqual(result, { ok: true });
     assert.equal(calls, 2);
   } finally {
@@ -175,7 +175,7 @@ test("request() does not retry a 400 and gives up after maxRetries on 429", asyn
     return new Response("nope", { status: 400 });
   });
   try {
-    await assert.rejects(() => makeClient().topRequests({ phrase: "x" }), /HTTP 400/);
+    await assert.rejects(() => makeClient().topRequests({ phrase: "x", numPhrases: 20 }), /HTTP 400/);
     assert.equal(calls, 1);
   } finally {
     mock.restore();
@@ -187,7 +187,7 @@ test("request() does not retry a 400 and gives up after maxRetries on 429", asyn
     return new Response("slow down", { status: 429 });
   });
   try {
-    await assert.rejects(() => makeClient({ maxRetries: 2 }).topRequests({ phrase: "x" }), /HTTP 429/);
+    await assert.rejects(() => makeClient({ maxRetries: 2 }).topRequests({ phrase: "x", numPhrases: 20 }), /HTTP 429/);
     assert.equal(calls, 3); // initial + 2 retries
   } finally {
     mock2.restore();
@@ -202,7 +202,7 @@ test("request() retries a network error for reads then succeeds", async () => {
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   });
   try {
-    const result = await makeClient().topRequests({ phrase: "x" });
+    const result = await makeClient().topRequests({ phrase: "x", numPhrases: 20 });
     assert.deepEqual(result, { ok: true });
     assert.equal(calls, 2);
   } finally {
@@ -217,7 +217,7 @@ test("request() rethrows the network error after maxRetries", async () => {
     throw new Error("ECONNRESET");
   });
   try {
-    await assert.rejects(() => makeClient({ maxRetries: 2 }).topRequests({ phrase: "x" }), /ECONNRESET/);
+    await assert.rejects(() => makeClient({ maxRetries: 2 }).topRequests({ phrase: "x", numPhrases: 20 }), /ECONNRESET/);
     assert.equal(calls, 3); // initial + 2 retries
   } finally {
     mock.restore();
@@ -235,7 +235,7 @@ test("request() aborts and reports a timeout when the request hangs", async () =
     })) as typeof fetch;
   try {
     const client = makeClient({ timeoutMs: 10, maxRetries: 0 });
-    await assert.rejects(() => client.topRequests({ phrase: "x" }), /превысил таймаут 10 мс/);
+    await assert.rejects(() => client.topRequests({ phrase: "x", numPhrases: 20 }), /превысил таймаут 10 мс/);
   } finally {
     globalThis.fetch = original;
   }
@@ -288,7 +288,7 @@ test("request() without an api key throws CredentialsError; fetch is never calle
   const mock = mockFetch(() => new Response("{}", { status: 200 }));
   try {
     const client = new WordstatClient({ folderId: "fld-1", apiBase: BASE, lang: "ru" });
-    await assert.rejects(() => client.topRequests({ phrase: "x" }), credentialsErrorWith(MISSING_TOKEN_TEXT));
+    await assert.rejects(() => client.topRequests({ phrase: "x", numPhrases: 20 }), credentialsErrorWith(MISSING_TOKEN_TEXT));
     // Not transport trouble: the retry/backoff branch — and fetch itself —
     // must never run for a configuration problem.
     assert.equal(mock.calls.length, 0, "fetch must not be called without credentials");
@@ -301,7 +301,7 @@ test("request() without a folder id throws CredentialsError; fetch is never call
   const mock = mockFetch(() => new Response("{}", { status: 200 }));
   try {
     const client = new WordstatClient({ token: "T", apiBase: BASE, lang: "ru" });
-    await assert.rejects(() => client.topRequests({ phrase: "x" }), credentialsErrorWith(MISSING_FOLDER_TEXT));
+    await assert.rejects(() => client.topRequests({ phrase: "x", numPhrases: 20 }), credentialsErrorWith(MISSING_FOLDER_TEXT));
     assert.equal(mock.calls.length, 0, "fetch must not be called without credentials");
   } finally {
     mock.restore();
@@ -313,7 +313,7 @@ test("request() with neither credential names both variables in one message", as
   try {
     const client = new WordstatClient({ apiBase: BASE, lang: "ru" });
     await assert.rejects(
-      () => client.topRequests({ phrase: "x" }),
+      () => client.topRequests({ phrase: "x", numPhrases: 20 }),
       (err: unknown) => {
         assert.ok(err instanceof CredentialsError, "must be a CredentialsError");
         const message = (err as Error).message;

@@ -134,7 +134,7 @@ test("dist server without credentials still answers initialize, tools/list and a
     assert.match(instructions, /WORDSTAT_API_KEY/, "instructions must name the variable to set");
     assert.match(instructions, /перезапустить сервер/, "and say the server needs a restart");
 
-    const result = await client.callTool({ name: "top_requests", arguments: { phrase: "тест" } });
+    const result = await client.callTool({ name: "top_requests", arguments: { phrase: "тест", numPhrases: 20 } });
     assert.equal(result.isError, true, "the call must fail, not the connection");
     const text = result.content.map((c) => c.text ?? "").join(" ");
     assert.match(text, /WORDSTAT_API_KEY/, "the error must name the missing variables");
@@ -168,7 +168,7 @@ test("dist server with a key fetch cannot send answers every call with the fix, 
     const instructions = client.getInstructions() ?? "";
     assert.match(instructions, /WORDSTAT_API_KEY: символ на позиции 1/, "instructions must name the problem");
 
-    const result = await client.callTool({ name: "top_requests", arguments: { phrase: "тест" } });
+    const result = await client.callTool({ name: "top_requests", arguments: { phrase: "тест", numPhrases: 20 } });
     assert.equal(result.isError, true, "the call must fail, not the connection");
     const text = result.content.map((c) => c.text ?? "").join(" ");
     assert.match(text, /WORDSTAT_API_KEY: символ на позиции 1 нельзя передать в HTTP-заголовке Authorization/);
